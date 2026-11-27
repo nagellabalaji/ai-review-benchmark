@@ -108,14 +108,20 @@ HOST=0.0.0.0
 
 ```bash
 # 1. Activate virtual environment
-# Windows:
-.\venv\Scripts\activate
+# Windows (PowerShell):
+.\venv\Scripts\Activate.ps1
+# Windows (CMD):
+.\venv\Scripts\activate.bat
 # macOS/Linux:
 source venv/bin/activate
 
 # 2. Run FastAPI server (serves REST API and compiled React frontend)
+# Windows (PowerShell):
 $env:PYTHONPATH="backend"
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+
+# macOS / Linux:
+PYTHONPATH=backend python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 Open your browser to: **`http://localhost:8000`**  
 FastAPI Interactive Swagger Docs: **`http://localhost:8000/docs`**

@@ -36,6 +36,7 @@ export interface PullRequest {
   diff_content: string;
   changed_files: ChangedFile[];
   ground_truth_findings: GroundTruthFinding[];
+  is_demonstration?: boolean;
   created_at: string;
 }
 
@@ -78,7 +79,9 @@ export interface ReviewerMetrics {
   reviewer_name: string;
   total_findings: number;
   confirmed_count: number;
+  true_positive_count?: number;
   false_positive_count: number;
+  false_negative_count?: number;
   duplicate_count: number;
   unverified_count: number;
   precision: number;
@@ -117,6 +120,7 @@ export interface BenchmarkRun {
   reviewer_metrics: Record<string, ReviewerMetrics>;
   overall_metrics: BenchmarkOverallMetrics;
   ground_truth_count: number;
+  is_demonstration?: boolean;
 }
 
 export interface ProoflineFeedbackItem {

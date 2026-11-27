@@ -135,6 +135,17 @@ export const ReviewerComparison: React.FC<ReviewerComparisonProps> = ({
                     <span className="font-bold text-gray-200">{m.false_positive_count}</span>
                   </div>
                   <div className="flex justify-between">
+                    <span className="flex items-center space-x-1 text-amber-400">
+                      <AlertTriangle className="w-3.5 h-3.5" />
+                      <span>False Negatives:</span>
+                    </span>
+                    <span className="font-bold text-gray-200">
+                      {m.false_negative_count !== undefined && m.false_negative_count !== null
+                        ? m.false_negative_count
+                        : 'N/A'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
                     <span className="flex items-center space-x-1 text-purple-400">
                       <Copy className="w-3.5 h-3.5" />
                       <span>Duplicates:</span>

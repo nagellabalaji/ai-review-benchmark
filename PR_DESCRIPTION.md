@@ -18,9 +18,9 @@ Implemented **AI Review Benchmark**, an empirical benchmarking platform designed
    - Dedicated Proofline Self-Review feedback tracking section.
    - Exportable Markdown report viewer and downloader.
 3. **Automated Pytest Suite**:
-   - 27 unit and integration tests passing with 100% success rate.
+   - 37 unit and integration tests passing with 100% success rate.
 4. **Reproducibility Assets**:
-   - `Dockerfile`, `docker-compose.yml`, `.env.example`, and architectural documentation.
+   - `Dockerfile`, `docker-compose.yml`, `.env.example`, `pytest.ini`, and architectural documentation.
 
 ---
 
@@ -30,13 +30,13 @@ Most AI code review benchmarks blindly report raw LLM comments or depend on subj
 - High false-positive rates induce developer review fatigue.
 - Reviewers with high verbosity artificially appear superior.
 
-**AI Review Benchmark** solves this by enforcing **independent code analysis**: no finding is confirmed without either matching an established ground-truth baseline or verifiable AST evidence.
+**AI Review Benchmark** solves this by enforcing **independent code analysis**: no finding is confirmed without either matching an established ground-truth baseline, dynamic micro-test validation, or verifiable AST evidence.
 
 ---
 
 ## 🔍 What the benchmark discovered
 1. **Specialization Beats Generalization**: Reviewers constrained with tight role personas (e.g., pure Security Reviewer vs Bug Detection) exhibit higher precision and fewer trivial style distractions.
-2. **Ground Truth Verification is Non-Negotiable**: Automated AST verification disproved ~25% of spurious security claims on edge-case policy rules.
+2. **Ground Truth Verification is Non-Negotiable**: Automated AST verification and dynamic micro-tests disproved spurious security claims on edge-case policy rules.
 3. **Cross-Reviewer Redundancy**: Up to 33% of findings across different reviewers covered the exact same root cause (e.g. mutable default argument), highlighting the necessity of duplicate consolidation.
 
 ---
@@ -44,9 +44,14 @@ Most AI code review benchmarks blindly report raw LLM comments or depend on subj
 ## 🚀 How to reproduce results
 ```bash
 # 1. Run automated test suite
-pytest backend/tests -v
+pytest -v
 
 # 2. Launch platform locally
-python -m uvicorn backend.app.main:app --host 0.0.0.0 --port 8000
+# Windows:
+$env:PYTHONPATH="backend"
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+# macOS / Linux:
+PYTHONPATH=backend python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 Open `http://localhost:8000` to interact with the live dashboard and execute benchmarks.

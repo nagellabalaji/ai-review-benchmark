@@ -43,7 +43,7 @@ This guide provides an exact, second-by-second walkthrough script for recording 
 - **What to do:**
   1. Click **"Download .md"** or show the auto-generated markdown report.
 - **What to say:**
-  > *"All benchmark results export into a comprehensive, reproducible Markdown report. The entire project is backed by 27 automated Pytest tests and is production-ready. Thank you!"*
+  > *"All benchmark results export into a comprehensive, reproducible Markdown report. The entire project is backed by 37 automated Pytest tests and is production-ready. Thank you!"*
 
 ---
 

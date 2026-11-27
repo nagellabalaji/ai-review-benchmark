@@ -64,6 +64,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <span className="text-xs font-mono px-2 py-0.5 rounded bg-indigo-950/80 text-indigo-400 border border-indigo-800/60 font-semibold">
               ACTIVE BENCHMARK RUN
             </span>
+            {benchmarkRun.is_demonstration ? (
+              <span className="text-xs font-mono px-2 py-0.5 rounded bg-amber-950/80 text-amber-300 border border-amber-800/60 font-semibold">
+                DEMONSTRATION BENCHMARK
+              </span>
+            ) : (
+              <span className="text-xs font-mono px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-800/60 font-semibold">
+                EXTERNAL GITHUB PR
+              </span>
+            )}
             <span className="text-xs font-mono text-gray-400">ID: {benchmarkRun.id}</span>
           </div>
           <h1 className="text-xl font-bold text-white tracking-tight flex items-center space-x-2">
@@ -195,6 +204,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <th className="px-4 py-3 text-center">Total Findings</th>
                 <th className="px-4 py-3 text-center">Confirmed</th>
                 <th className="px-4 py-3 text-center">False Positives</th>
+                <th className="px-4 py-3 text-center">False Negatives</th>
                 <th className="px-4 py-3 text-center">Duplicates</th>
                 <th className="px-4 py-3 text-center">Precision</th>
                 <th className="px-4 py-3 text-center">Recall</th>
@@ -213,6 +223,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   m.f1_score !== undefined && m.f1_score !== null
                     ? `${Math.round(m.f1_score * 100)}%`
                     : 'N/A';
+                const fnCount =
+                  m.false_negative_count !== undefined && m.false_negative_count !== null
+                    ? m.false_negative_count
+                    : 'N/A';
 
                 return (
                   <tr key={m.reviewer_id} className="hover:bg-gray-800/30 transition-colors">
@@ -228,6 +242,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     </td>
                     <td className="px-4 py-3.5 text-center text-rose-400 font-bold">
                       {m.false_positive_count}
+                    </td>
+                    <td className="px-4 py-3.5 text-center text-amber-400 font-bold">
+                      {fnCount}
                     </td>
                     <td className="px-4 py-3.5 text-center text-purple-400">
                       {m.duplicate_count}

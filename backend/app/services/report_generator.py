@@ -20,12 +20,18 @@ class ReportGenerator:
 
         overall = benchmark_run.overall_metrics
         timestamp = benchmark_run.created_at
+        eval_type = (
+            "Demonstration Benchmark Dataset (Curated Ground-Truth Defect Baseline)"
+            if benchmark_run.is_demonstration
+            else "Live Repository Pull Request Evaluation"
+        )
 
         # Markdown Document Generation
         doc = f"""# AI Review Benchmark - Evaluation Report
 
 **Generated Date:** `{timestamp}`  
 **Benchmark Run ID:** `{benchmark_run.id}`  
+**Evaluation Mode:** `{eval_type}`  
 **Repository:** [{benchmark_run.repo_url}]({benchmark_run.repo_url}) (PR #{benchmark_run.pr_number})  
 **PR Title:** {benchmark_run.pr_title}  
 **Status:** Ground Truth Verification Completed  
@@ -62,27 +68,29 @@ This benchmark rigorously evaluates multiple AI code reviewers against the exact
    - **Duplicate Detection**: Finds overlapping comments across reviewers (line proximity <= 3 lines, text similarity >= 0.35).
    - **Ground Truth Catalog Matching**: Verifies findings against curated defect baselines.
    - **Independent AST Parsing**: Python `ast` syntax tree traversal to prove or disprove the existence of reported flaws (e.g. `ast.JoinedStr` in SQL queries, mutable `ast.List` in default arguments).
+   - **Targeted Dynamic Tests**: Executes micro-tests to reproduce runtime failure conditions.
    - **Evidence Attachment**: No finding is marked as confirmed without verifiable evidence.
 
 ---
 
 ## 3. Reviewer Comparison Matrix
 
-| Reviewer Name | Total Findings | Confirmed | False Positives | Duplicates | Precision | Recall | F1 Score | Execution Time |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Reviewer Name | Total Findings | Confirmed (TP) | False Positives (FP) | False Negatives (FN) | Duplicates | Precision | Recall | F1 Score | Execution Time |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 """
 
         for rev_id, m in benchmark_run.reviewer_metrics.items():
             recall_str = f"{m.recall * 100:.1f}%" if m.recall is not None else "N/A"
             f1_str = f"{m.f1_score * 100:.1f}%" if m.f1_score is not None else "N/A"
+            fn_str = str(m.false_negative_count) if m.false_negative_count is not None else "N/A"
             doc += (
                 f"| **{m.reviewer_name}** | {m.total_findings} | {m.confirmed_count} | "
-                f"{m.false_positive_count} | {m.duplicate_count} | {m.precision * 100:.1f}% | "
+                f"{m.false_positive_count} | {fn_str} | {m.duplicate_count} | {m.precision * 100:.1f}% | "
                 f"{recall_str} | {f1_str} | {m.execution_time_seconds:.2f}s |\n"
             )
 
         doc += """
-*Note: Recall and F1 Score are computed strictly when a defensible ground-truth dataset exists for the analyzed pull request.*
+*Note: Recall, False Negatives, and F1 Score are computed strictly when a defensible ground-truth dataset exists for the analyzed pull request. On unannotated PRs, Recall is reported as N/A to preserve measurement integrity.*
 
 ---
 
