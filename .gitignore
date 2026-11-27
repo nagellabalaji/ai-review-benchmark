@@ -44,6 +44,8 @@ frontend/build/
 *.sqlite3
 *.db
 benchmark_data.db
+backend/data/
+backend/reports/
 
 # OS & IDE
 .DS_Store
