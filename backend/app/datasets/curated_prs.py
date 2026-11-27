@@ -296,6 +296,7 @@ def parse_lines_unbounded(file_path: str):
 CURATED_PRS = [
     PullRequest(
         id="curated-pr-101",
+        is_demonstration=True,
         repo_url="https://github.com/proofline-demo/secure-auth-service",
         repo_owner="proofline-demo",
         repo_name="secure-auth-service",
@@ -401,6 +402,7 @@ CURATED_PRS = [
     ),
     PullRequest(
         id="curated-pr-102",
+        is_demonstration=True,
         repo_url="https://github.com/proofline-demo/billing-engine",
         repo_owner="proofline-demo",
         repo_name="billing-engine",
@@ -462,6 +464,7 @@ CURATED_PRS = [
     ),
     PullRequest(
         id="curated-pr-103",
+        is_demonstration=True,
         repo_url="https://github.com/proofline-demo/file-service",
         repo_owner="proofline-demo",
         repo_name="file-service",

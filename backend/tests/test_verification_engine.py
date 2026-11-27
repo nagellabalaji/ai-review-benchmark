@@ -1,6 +1,29 @@
 from app.models.schemas import Finding, FindingSeverity, FindingCategory, VerificationStatus, VerificationMethod
 from app.verification.engine import VerificationEngine
 from app.verification.static_analyzer import PythonStaticAnalyzer
+from app.verification.test_runner import DynamicTestRunner
+
+
+def test_dynamic_test_runner_validation():
+    # 1. Test ZeroDivision reproduction
+    passed, ev = DynamicTestRunner.run_targeted_validation_test(
+        title="ZeroDivisionError",
+        description="divide by zero error",
+        file_path="checkout.py",
+        code_context="return total / num_people",
+    )
+    assert passed is True
+    assert "ZeroDivisionError" in ev
+
+    # 2. Test Mutable Default state persistence
+    passed_mut, ev_mut = DynamicTestRunner.run_targeted_validation_test(
+        title="Mutable Default Parameter",
+        description="permissions list defaults to []",
+        file_path="jwt.py",
+        code_context="def create_token(user, permissions=[]):",
+    )
+    assert passed_mut is True
+    assert "mutable default" in ev_mut.lower()
 
 
 def test_python_ast_static_analysis_mutable_default(sample_vulnerable_code):
@@ -102,9 +125,9 @@ def test_verification_engine_end_to_end(sample_pr):
     assert verified[0].verification_status == VerificationStatus.CONFIRMED
     assert verified[0].verification_method == VerificationMethod.GROUND_TRUTH_MATCH
 
-    # Second finding confirmed via AST check
+    # Second finding confirmed via dynamic test execution / AST check
     assert verified[1].verification_status == VerificationStatus.CONFIRMED
-    assert verified[1].verification_method == VerificationMethod.AST_PARSING
+    assert verified[1].verification_method in [VerificationMethod.AST_PARSING, VerificationMethod.TEST_EXECUTION]
 
     # Third finding disproven via AST check
     assert verified[2].verification_status == VerificationStatus.FALSE_POSITIVE

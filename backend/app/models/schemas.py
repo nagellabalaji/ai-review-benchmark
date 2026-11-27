@@ -72,6 +72,7 @@ class PullRequest(BaseModel):
     diff_content: str = ""
     changed_files: List[ChangedFile] = []
     ground_truth_findings: List[GroundTruthFinding] = []
+    is_demonstration: bool = False
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
@@ -115,7 +116,9 @@ class ReviewerMetrics(BaseModel):
     reviewer_name: str
     total_findings: int = 0
     confirmed_count: int = 0
+    true_positive_count: int = 0
     false_positive_count: int = 0
+    false_negative_count: Optional[int] = None
     duplicate_count: int = 0
     unverified_count: int = 0
     precision: float = 0.0  # confirmed / (confirmed + false_positives) if confirmed+fp > 0 else 0
@@ -154,6 +157,7 @@ class BenchmarkRun(BaseModel):
     reviewer_metrics: Dict[str, ReviewerMetrics] = Field(default_factory=dict)
     overall_metrics: BenchmarkOverallMetrics = Field(default_factory=BenchmarkOverallMetrics)
     ground_truth_count: int = 0
+    is_demonstration: bool = False
 
 
 class ProoflineFeedbackItem(BaseModel):

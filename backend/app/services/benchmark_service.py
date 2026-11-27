@@ -86,6 +86,7 @@ class BenchmarkService:
             reviewer_metrics=reviewer_metrics,
             overall_metrics=overall_metrics,
             ground_truth_count=len(pr.ground_truth_findings),
+            is_demonstration=pr.is_demonstration,
         )
 
         store.save_benchmark_run(benchmark_run)

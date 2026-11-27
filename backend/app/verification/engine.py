@@ -8,6 +8,7 @@ from app.models.schemas import (
 )
 from app.services.duplicate_detector import DuplicateDetector
 from app.verification.static_analyzer import PythonStaticAnalyzer
+from app.verification.test_runner import DynamicTestRunner
 
 
 class VerificationEngine:
@@ -18,7 +19,7 @@ class VerificationEngine:
     ) -> List[Finding]:
         """
         Evaluates and verifies all findings from all reviewers against ground truth,
-        duplicate checks, and independent AST static code analysis.
+        duplicate checks, independent AST static code analysis, and dynamic test execution.
         """
         # Step 1: Detect and flag duplicate findings across reviewers
         DuplicateDetector.identify_duplicates(findings)
@@ -33,26 +34,51 @@ class VerificationEngine:
                 finding.verification_method = VerificationMethod.STATIC_ANALYSIS
                 continue
 
-            # Step 2: Check against known ground-truth catalog for this PR
-            gt_match = VerificationEngine._match_ground_truth(finding, ground_truth)
-            if gt_match:
-                finding.verification_status = VerificationStatus.CONFIRMED
-                finding.verification_method = VerificationMethod.GROUND_TRUTH_MATCH
-                finding.verification_evidence = (
-                    f"Verified against Ground Truth [{gt_match.id} - {gt_match.cwe_id or 'Defect'}]: "
-                    f"{gt_match.description}"
-                )
-                continue
-
-            # Step 3: Run real AST static analysis on code content
             file_code = file_content_map.get(finding.file_path, "")
-            # If not in new_content, check if diff has patch lines
             if not file_code:
                 for cf in pr.changed_files:
                     if cf.filename == finding.file_path and cf.patch:
                         file_code = cf.patch
                         break
 
+            # Step 2: Check against known ground-truth catalog for this PR
+            gt_match = VerificationEngine._match_ground_truth(finding, ground_truth)
+            if gt_match:
+                finding.verification_status = VerificationStatus.CONFIRMED
+                finding.verification_method = VerificationMethod.GROUND_TRUTH_MATCH
+                # Also run dynamic validation test if applicable
+                test_passed, test_evidence = DynamicTestRunner.run_targeted_validation_test(
+                    title=finding.title,
+                    description=finding.description,
+                    file_path=finding.file_path,
+                    code_context=file_code,
+                )
+                if test_passed:
+                    finding.verification_evidence = (
+                        f"Verified against Ground Truth [{gt_match.id} - {gt_match.cwe_id or 'Defect'}]. "
+                        f"{test_evidence}"
+                    )
+                else:
+                    finding.verification_evidence = (
+                        f"Verified against Ground Truth [{gt_match.id} - {gt_match.cwe_id or 'Defect'}]: "
+                        f"{gt_match.description}"
+                    )
+                continue
+
+            # Step 3: Run targeted dynamic test validation on code behavior
+            test_passed, test_evidence = DynamicTestRunner.run_targeted_validation_test(
+                title=finding.title,
+                description=finding.description,
+                file_path=finding.file_path,
+                code_context=file_code,
+            )
+            if test_passed:
+                finding.verification_status = VerificationStatus.CONFIRMED
+                finding.verification_method = VerificationMethod.TEST_EXECUTION
+                finding.verification_evidence = test_evidence
+                continue
+
+            # Step 4: Run real AST static analysis on code syntax tree
             is_valid, evidence = PythonStaticAnalyzer.verify_code_issue(
                 code=file_code,
                 file_path=finding.file_path,

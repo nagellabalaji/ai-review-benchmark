@@ -261,6 +261,87 @@ class LLMClient:
                     "confidence": 0.75,
                 })
 
+        # Case 3: Curated PR 103 or file storage / remote resource
+        elif "app/storage/file_manager.py" in file_map or "file_manager.py" in str(file_map.keys()):
+            file_path = "app/storage/file_manager.py" if "app/storage/file_manager.py" in file_map else list(file_map.keys())[0]
+
+            if rev_id == "security":
+                findings.append({
+                    "file_path": file_path,
+                    "line_number": 8,
+                    "title": "Path Traversal via Unsanitized Filename Parameter",
+                    "description": "Joining user-supplied filename directly to UPLOAD_DIR allows directory traversal using '../' sequence to access arbitrary files on host (CWE-22).",
+                    "severity": "critical",
+                    "category": "security",
+                    "suggested_fix": "Use os.path.basename(filename) and assert os.path.abspath(target).startswith(os.path.abspath(UPLOAD_DIR)).",
+                    "confidence": 0.99,
+                })
+                findings.append({
+                    "file_path": file_path,
+                    "line_number": 14,
+                    "title": "Server-Side Request Forgery (SSRF) via Arbitrary URL",
+                    "description": "Making HTTP GET requests to arbitrary user-supplied URLs allows internal network scanning and cloud metadata access (CWE-918).",
+                    "severity": "high",
+                    "category": "security",
+                    "suggested_fix": "Validate URL scheme (http/https only) and restrict domain against an internal private IP whitelist.",
+                    "confidence": 0.94,
+                })
+                # False positive:
+                findings.append({
+                    "file_path": file_path,
+                    "line_number": 6,
+                    "title": "Missing Cryptographic File Signature Check",
+                    "description": "read_uploaded_file does not check SHA-256 integrity hash of bytes before returning.",
+                    "severity": "low",
+                    "category": "security",
+                    "suggested_fix": "Compute and verify SHA-256 checksum against metadata store.",
+                    "confidence": 0.55,
+                })
+
+            elif rev_id == "bug-detection":
+                findings.append({
+                    "file_path": file_path,
+                    "line_number": 8,
+                    "title": "Unhandled FileNotFoundError on Missing Upload",
+                    "description": "Opening file without checking if path exists or catching FileNotFoundError causes unhandled 500 runtime crash.",
+                    "severity": "high",
+                    "category": "bug",
+                    "suggested_fix": "Wrap in try/except FileNotFoundError and return appropriate 404 response.",
+                    "confidence": 0.92,
+                })
+                findings.append({
+                    "file_path": file_path,
+                    "line_number": 19,
+                    "title": "Resource Exhaustion on Unbounded File Read",
+                    "description": "Calling f.read() on large files reads entire payload into RAM at once, causing Out-Of-Memory (OOM) killer to terminate process.",
+                    "severity": "high",
+                    "category": "bug",
+                    "suggested_fix": "Stream file line-by-line or in fixed chunks (e.g., chunk_size=8192).",
+                    "confidence": 0.88,
+                })
+
+            elif rev_id == "code-quality":
+                findings.append({
+                    "file_path": file_path,
+                    "line_number": 19,
+                    "title": "Unclosed File Descriptor Leak (Missing Context Manager)",
+                    "description": "Opening file with bare 'f = open(...)' without 'with open(...)' context manager leaks OS file descriptors.",
+                    "severity": "medium",
+                    "category": "quality",
+                    "suggested_fix": "Use 'with open(file_path, \"r\") as f:' context manager.",
+                    "confidence": 0.96,
+                })
+                findings.append({
+                    "file_path": file_path,
+                    "line_number": 4,
+                    "title": "Hardcoded Filesystem Path Constant",
+                    "description": "UPLOAD_DIR is hardcoded to '/var/app/uploads' instead of using environment configuration or Path object.",
+                    "severity": "low",
+                    "category": "quality",
+                    "suggested_fix": "Configure via environment variable or settings dataclass.",
+                    "confidence": 0.85,
+                })
+
         # Generic fallback for any arbitrary user-provided GitHub PR
         else:
             first_file = list(file_map.keys())[0] if file_map else "main.py"

@@ -32,6 +32,7 @@ class MetricsCalculator:
         # Recall & F1 calculation
         recall: Optional[float] = None
         f1_score: Optional[float] = None
+        false_negatives: Optional[int] = None
         has_gt = bool(ground_truth and len(ground_truth) > 0)
 
         if has_gt and ground_truth:
@@ -44,7 +45,9 @@ class MetricsCalculator:
                         if gt.file_path == f.file_path and abs(gt.line_number - f.line_number) <= 3:
                             caught_gt_ids.add(gt.id)
 
-            recall = round(len(caught_gt_ids) / total_gt, 4) if total_gt > 0 else 0.0
+            true_positives = len(caught_gt_ids)
+            false_negatives = total_gt - true_positives
+            recall = round(true_positives / total_gt, 4) if total_gt > 0 else 0.0
             if precision + recall > 0:
                 f1_score = round(2 * (precision * recall) / (precision + recall), 4)
             else:
@@ -67,7 +70,9 @@ class MetricsCalculator:
             reviewer_name=reviewer_name,
             total_findings=total,
             confirmed_count=confirmed,
+            true_positive_count=confirmed,
             false_positive_count=false_positives,
+            false_negative_count=false_negatives,
             duplicate_count=duplicates,
             unverified_count=unverified,
             precision=precision,
