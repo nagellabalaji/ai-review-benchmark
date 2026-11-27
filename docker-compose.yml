@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  benchmark-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai-review-benchmark
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+      - EXECUTION_MODE=auto
+    volumes:
+      - ./data:/app/backend/data
+      - ./reports:/app/reports
+    restart: unless-stopped
