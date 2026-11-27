@@ -4,101 +4,124 @@
 [![React](https://img.shields.io/badge/React-18.3-61dafb.svg?logo=react&logoColor=black)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.4-38bdf8.svg?logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
-[![Pytest](https://img.shields.io/badge/Tests-27%20Passed-brightgreen.svg?logo=pytest&logoColor=white)](https://pytest.org)
+[![Pytest](https://img.shields.io/badge/Tests-37%20Passed-brightgreen.svg?logo=pytest&logoColor=white)](https://pytest.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 > **Software Engineering Internship Application Project for Proofline**  
-> An empirical benchmarking platform that evaluates multiple AI code reviewers against identical GitHub pull requests with **independent AST Ground Truth verification**.
+> An empirical benchmarking platform that evaluates multiple AI code reviewers against identical GitHub pull requests with **independent Abstract Syntax Tree (AST) Ground Truth verification and dynamic test execution**.
 
 ---
 
-## 📌 Executive Summary & Objective
+## 📌 1. Project Overview & Objective
 
-Modern development teams are bombarded with AI code review tools, each claiming superior defect detection. However, blindly trusting AI review suggestions introduces high false-positive rates, review fatigue, and missed vulnerabilities.
+Engineering teams face an explosion of AI code review tools, each promising automated bug detection. However, blindly trusting AI review suggestions introduces high false-positive rates, review fatigue, and undetected vulnerabilities.
 
-**AI Review Benchmark** solves this by:
-1. Running multiple specialized AI reviewers against **identical** GitHub pull request changes.
-2. Collecting and cross-comparing findings across **Security**, **Bug Detection**, and **Code Quality** personas.
-3. **Never blindly trusting AI output**: Rigorously verifying every finding using **Python Abstract Syntax Tree (AST) static analysis**, established ground truth defect catalogs, and cross-reviewer duplicate detection.
-4. Computing defensible, empirical metrics: **Precision**, **Recall** (where ground truth exists), **F1 Score**, and **Latency**.
-5. Demonstrating **Proofline reviewing this project's own code** with an authentic feedback-decision tracking ledger.
-
----
-
-## 📸 Key Features & Architecture
-
-### 1. Multi-Reviewer Ensemble Architecture
-Evaluates pull requests across three independent reviewer configurations:
-- **Security Reviewer**: Identifies OWASP Top 10 vulnerabilities (CWE-89 SQLi, CWE-798 Hardcoded Secrets, CWE-347 JWT algorithm bypass, CWE-22 Path Traversal).
-- **Bug Detection Reviewer**: Identifies runtime failure edge cases (ZeroDivisionError, mutable default arguments, logical condition inversions, precision flaws).
-- **Code Quality Reviewer**: Evaluates cognitive complexity, unclosed file descriptors/resource leaks, and production logging hygiene.
-
-### 2. Ground Truth Verification Engine (Core Value)
-Does **not** label a finding as confirmed without verifiable code evidence:
-- **Abstract Syntax Tree (AST) Parsing**: Inspects Python AST nodes (e.g. `ast.JoinedStr` in raw SQL queries, `ast.List` in default arguments, unvalidated `ast.Div` operations).
-- **Cross-Reviewer Duplicate Detection**: Groups semantic duplicates based on file paths, line proximity (<= 3 lines), and token similarity.
-- **Manual Audit Overrides**: Human developers can audit findings, supply rationale notes, and trigger instantaneous live metric recalculation.
-
-### 3. Proofline Self-Review
-Evaluates the benchmark codebase itself using Proofline rules, tracking:
-- Proofline suggestion and target line.
-- Human engineering decision (**ACCEPTED** vs **REJECTED**).
-- Technical trade-off rationale.
-- Implemented code refactorings and validation proofs.
+**AI Review Benchmark** provides an objective, scientific framework to evaluate AI reviewers:
+1. Runs multiple specialized AI reviewers against **identical** GitHub pull request changes.
+2. Collects and compares findings across independent configurations: **Security**, **Bug Detection**, and **Code Quality**.
+3. **Never blindly trusts AI output**: Rigorously evaluates every finding using **Python Abstract Syntax Tree (AST) static analysis**, **automated dynamic micro-tests**, established ground-truth catalogs, and cross-reviewer duplicate detection.
+4. Computes empirical, defensible metrics: **Precision**, **Recall** (strictly when ground-truth exists), **F1 Score**, **False Negatives**, and **Execution Latency**.
+5. Demonstrates **Proofline reviewing this project's own codebase** with an authentic feedback-decision tracking ledger.
 
 ---
 
-## 🛠️ Technology Stack
+## 🏗️ 2. Architecture & System Design
+
+```
+                  ┌────────────────────────────────────────┐
+                  │       React 18 + TypeScript UI         │
+                  │   Linear Dark Aesthetic • Recharts     │
+                  └───────────────────┬────────────────────┘
+                                      │ REST APIs / JSON
+                                      ▼
+                  ┌────────────────────────────────────────┐
+                  │            FastAPI Backend             │
+                  │      Router • Middleware • Schemas     │
+                  └──────────┬─────────────────┬───────────┘
+                             │                 │
+              ┌──────────────┴───────┐         └──────────────┐
+              ▼                      ▼                        ▼
+     ┌─────────────────┐    ┌─────────────────┐    ┌──────────────────┐
+     │  GitHub Service │    │ Reviewer Engine │    │ Verification     │
+     │  REST & Diffs   │    │  Multi-Persona  │    │ Engine           │
+     └─────────────────┘    └────────┬────────┘    └────────┬─────────┘
+                                     │                      │
+                                     ▼                      ▼
+                            ┌─────────────────┐    ┌──────────────────┐
+                            │ OpenAI / LLM    │    │ Python AST &     │
+                            │ Client & Sim    │    │ Dynamic Tests    │
+                            └─────────────────┘    └──────────────────┘
+```
+
+### Core Architecture Components
+- **GitHub Ingestion Service** (`backend/app/services/github_service.py`): Ingests PRs by URL, repo+PR number, or shorthand, inspecting rate-limit headers (`X-RateLimit-Remaining`, `X-RateLimit-Reset`).
+- **Unified Diff Parser** (`backend/app/utils/diff_parser.py`): Reconstructs changed file content, line numbers, and surrounding context.
+- **Independent AI Reviewers** (`backend/app/reviewers/`):
+  - **Security Reviewer**: Specializes in OWASP Top 10 vulnerabilities (CWE-89 SQLi, CWE-798 Hardcoded Secrets, CWE-347 JWT algorithm bypass, CWE-22 Path Traversal).
+  - **Bug Detection Reviewer**: Specializes in runtime failures (ZeroDivisionError, mutable default arguments, inverted logic, precision flaws).
+  - **Code Quality Reviewer**: Specializes in maintainability, cognitive complexity, and unclosed file descriptor leaks.
+- **Ground Truth Verification Engine** (`backend/app/verification/engine.py`): Evaluates findings using Python's `ast` module and targeted dynamic validation tests (`test_runner.py`).
+- **Duplicate Detector** (`backend/app/services/duplicate_detector.py`): Consolidates overlapping findings across reviewers (line proximity <= 3, token similarity >= 0.35).
+- **Metrics Calculator** (`backend/app/services/metrics_calculator.py`): Computes True Positives, False Positives, False Negatives, Precision, Recall, and F1.
+
+---
+
+## 🛠️ 3. Technology Stack
 
 | Layer | Technologies |
 | :--- | :--- |
 | **Frontend** | React 18, TypeScript, Tailwind CSS, Recharts, Lucide Icons, Vite |
 | **Backend** | Python 3.11+, FastAPI, Pydantic v2, Uvicorn, HTTPX |
-| **Verification** | Python `ast` engine, Regex rule matcher, Duplicate detector |
-| **Testing** | Pytest, Pytest-Asyncio, Starlette TestClient (27 unit & integration tests) |
+| **Verification** | Python `ast` engine, `DynamicTestRunner`, Regex analyzer, Duplicate detector |
+| **Testing** | Pytest, Pytest-Asyncio, Starlette TestClient (37 automated tests) |
 | **DevOps** | Docker multi-stage build, Docker Compose, Git |
 
 ---
 
-## 🚀 Quickstart & Installation
+## ⚙️ 4. Environment Variables
 
-### Option A: Local Quickstart (Recommended)
+Create a `.env` file in the root directory (see `.env.example`):
 
-#### 1. Clone & Set Up Backend
 ```bash
-# Clone the repository
-git clone https://github.com/proofline/ai-review-benchmark.git
-cd ai-review-benchmark
+# OpenAI API Key for live model calls (optional - offline deterministic simulation engine active by default)
+OPENAI_API_KEY=
 
-# Create and activate virtual environment
-python -m venv venv
-# On Windows:
-.\venv\Scripts\activate
-# On macOS/Linux:
-source venv/bin/activate
+# OpenAI Model identifier (defaults to gpt-4o)
+OPENAI_MODEL=gpt-4o
 
-# Install backend dependencies
-pip install -r backend/requirements.txt
+# GitHub Personal Access Token (PAT) for high rate-limits (5,000 req/hr)
+GITHUB_TOKEN=
+
+# Execution mode: "auto", "live", or "simulation"
+EXECUTION_MODE=auto
+
+# Server configuration
+PORT=8000
+HOST=0.0.0.0
 ```
-
-#### 2. Set Up Frontend
-```bash
-cd frontend
-npm install
-npm run build
-cd ..
-```
-
-#### 3. Run the Application
-```bash
-# Run with python (serves API and compiled UI on http://localhost:8000)
-python -m uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
-```
-Open your browser to: **`http://localhost:8000`**
 
 ---
 
+## 🚀 5. Running the Application
+
+### Option A: Local Execution (Single Command Serves Frontend + Backend)
+
+```bash
+# 1. Activate virtual environment
+# Windows:
+.\venv\Scripts\activate
+# macOS/Linux:
+source venv/bin/activate
+
+# 2. Run FastAPI server (serves REST API and compiled React frontend)
+$env:PYTHONPATH="backend"
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+Open your browser to: **`http://localhost:8000`**  
+FastAPI Interactive Swagger Docs: **`http://localhost:8000/docs`**
+
 ### Option B: Docker Compose
+
 ```bash
 docker-compose up --build
 ```
@@ -106,61 +129,74 @@ Access the application at **`http://localhost:8000`**.
 
 ---
 
-## 🧪 Running the Pytest Suite
+## 🧪 6. Running the Automated Test Suite
 
-The project includes 27 comprehensive automated tests covering GitHub parsing, LLM JSON extraction, AST verification, duplicate detection, metrics math, and REST endpoints:
+The project includes **37 comprehensive automated tests** with 100% pass rate:
 
 ```bash
-# Run full test suite
+# Run the complete test suite
 pytest backend/tests -v
 ```
 
----
-
-## 📊 Benchmark Leaderboard Sample
-
-Evaluated on **Curated PR #101** (*JWT Authentication & User Lookup API*):
-
-| Reviewer Model | Findings | Confirmed | False Positives | Duplicates | Precision | Recall | F1 Score | Latency |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Security Reviewer** | 4 | 3 | 1 | 0 | **75.0%** | **50.0%** | **0.60** | 0.40s |
-| **Bug Detection Reviewer** | 3 | 2 | 0 | 1 | **100.0%** | **33.3%** | **0.50** | 0.40s |
-| **Code Quality Reviewer** | 4 | 2 | 1 | 1 | **66.7%** | **33.3%** | **0.44** | 0.40s |
+### Coverage Breakdown:
+- `test_api_endpoints.py`: Tests all 16 REST API endpoints including 200, 400, 404, and validation error paths.
+- `test_verification_engine.py`: Tests AST static analysis, dynamic test execution, and false positive disproval.
+- `test_metrics_calculator.py`: Tests mathematical calculations of Precision, Recall, F1, and False Negatives.
+- `test_duplicate_detector.py`: Tests cross-reviewer duplicate detection and line proximity bounding.
+- `test_github_parser.py`: Tests PR URL parsing and unified diff hunk reconstruction.
+- `test_reviewers.py`: Tests independent reviewer execution and resilient JSON parsing from markdown code fences.
 
 ---
 
-## 📁 Repository Structure
+## 📊 7. Interpreting Benchmark Metrics
 
-```
-├── backend/
-│   ├── app/
-│   │   ├── main.py              # FastAPI app & static asset router
-│   │   ├── core/                # Config & persistent database store
-│   │   ├── models/              # Pydantic schemas (PR, Finding, Metrics)
-│   │   ├── api/                 # REST endpoints (PRs, Reviewers, Benchmarks, Reports)
-│   │   ├── services/            # GitHub service, benchmark engine, duplicate detector
-│   │   ├── reviewers/           # Security, Bug & Quality reviewer personas & LLM client
-│   │   ├── verification/        # Python AST static analyzer & verification engine
-│   │   └── datasets/            # Curated PRs & Proofline self-review seed
-│   ├── tests/                   # 27 automated Pytest test cases
-│   └── requirements.txt
-├── frontend/
-│   ├── src/
-│   │   ├── components/          # StatCards, Badges, CodeViewer, Recharts
-│   │   ├── pages/               # 7 interactive platform pages
-│   │   └── services/            # Type-safe API client
-│   └── package.json
-├── reports/
-│   ├── benchmark_report.md      # Auto-generated exportable Markdown report
-│   └── proofline_feedback.md    # Proofline self-review tracking ledger
-├── Dockerfile
-├── docker-compose.yml
-├── ARCHITECTURE.md              # In-depth system design & AST verification docs
-├── BENCHMARK_METHODOLOGY.md     # Measurement science, formulas & threat to validity
-├── TESTING.md                   # Pytest strategy & mocked fixtures
-├── PR_DESCRIPTION.md            # Professional GitHub Pull Request text
-└── DEMO_GUIDE.md                # 2-minute video presentation script
-```
+| Metric | Formulation | Scientific Interpretation |
+| :--- | :---: | :--- |
+| **True Positives (TP)** | Confirmed Findings | Findings verified to represent genuine code defects via AST analysis, dynamic tests, or ground-truth match. |
+| **False Positives (FP)** | Disproven Findings | Findings where alleged defects do not exist in code (disproven by AST analysis or syntax checks). |
+| **False Negatives (FN)** | Ground Truth - Caught | Known ground-truth defects that an AI reviewer completely missed. |
+| **Precision** | $\frac{\text{TP}}{\text{TP} + \text{FP}}$ | The proportion of reported findings that are actually correct. High precision means low developer review fatigue. |
+| **Recall** | $\frac{\text{TP}}{\text{TP} + \text{FN}}$ | The proportion of total actual bugs caught by the reviewer. |
+| **F1 Score** | $2 \cdot \frac{P \cdot R}{P + R}$ | The harmonic mean balancing precision and recall. |
+| **Execution Latency** | Time in seconds | End-to-end inference and normalization duration. |
+
+> **Critical Measurement Integrity Notice:**  
+> When evaluating an arbitrary public pull request that lacks established human ground truth annotations, Recall and False Negatives are explicitly reported as `None` (rendered as `N/A` on the dashboard). Defaulting unmeasured recall to `0.0` is mathematically dishonest and distorts rankings.
+
+---
+
+## 🔬 8. Demonstration Dataset vs. Real Benchmark Results
+
+To prevent ambiguity between sample test cases and live evaluations, the platform clearly distinguishes datasets:
+- **Demonstration Benchmark PRs (`is_demonstration: true`)**:
+  - **Curated PR #101: JWT Auth & User Lookup**: Security vulnerabilities (SQLi, hardcoded secret, none alg bypass), logic bug (inverted expiration check), mutable default argument (`permissions=[]`), print statement logging.
+  - **Curated PR #102: Payment Checkout & Bill Splitting**: Plaintext PAN logging (PCI-DSS violation), ZeroDivisionError on splitting bills, floating-point precision error in currency calculations.
+  - **Curated PR #103: File Storage & Remote Fetcher**: Path traversal (CWE-22), Server-Side Request Forgery (CWE-918), unbounded in-memory file read, file descriptor leak.
+- **External Real Pull Requests (`is_demonstration: false`)**:
+  - Ingested directly from GitHub REST API.
+  - Verified via AST static code analysis without biased ground-truth assumptions.
+
+---
+
+## 🛡️ 9. Proofline Self-Review
+
+Proofline was deployed against this benchmark's own repository to evaluate our code:
+1. **GitHub API Throttling & Rate-Limit Resiliency**: **ACCEPTED** — Added `GitHubRateLimitExceeded` handling with reset countdowns.
+2. **Defensible Recall & F1 Calculation**: **ACCEPTED** — Prevented 0% recall distortion on unannotated PRs by returning `None`/`N/A`.
+3. **AST Traversal Error Containment**: **ACCEPTED** — Isolated AST parsing with graceful `SyntaxError` handling.
+4. **Resilient JSON Output Extraction**: **ACCEPTED** — Strips markdown triple-backtick fences before schema normalization.
+5. **Proposal to Split Code Quality Reviewer**: **REJECTED** — Maintained standard 3-reviewer baseline to avoid token cost and latency inflation.
+6. **Real-time Manual Audit Overrides**: **ACCEPTED** — Permitted human auditors to override status and input audit notes with live metric recalculation.
+
+Detailed ledger available in [reports/proofline_feedback.md](file:///c:/Users/nagel/Desktop/New%20folder%20(2)/reports/proofline_feedback.md).
+
+---
+
+## ⚠️ 10. Limitations & Threats to Validity
+
+1. **Static vs. Dynamic Analysis**: AST checks definitively prove syntactic and structural defects (e.g. mutable defaults, raw SQL queries, division operations), but cannot verify high-level business logic correctness without full runtime execution harnesses.
+2. **LLM Stochasticity**: Live model invocations may exhibit slight variation across runs; default temperatures are kept low (0.0 - 0.2) to maintain reproducibility.
+3. **Ground Truth Annotation Bias**: Ground-truth catalogs represent human-annotated defects. Real-world PRs without annotations report `has_ground_truth=False` to preserve measurement integrity.
 
 ---
 
